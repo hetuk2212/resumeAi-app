@@ -22,8 +22,8 @@ const OnBoarding = () => {
   const slides = [
     {
       image: Images.boarding1,
-      title: 'Smarter Resumes Better Jobs',
-      description: 'Our intelligent CV builder is designed to you stand out in today \'s competitive job market.',
+      title: 'Better Resumes, Better Jobs',
+      description: 'Our easy-to-use CV builder is designed to help you stand out in today \'s competitive job market.',
     },
     {
       image: Images.boarding2,
