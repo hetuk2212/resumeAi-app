@@ -17,8 +17,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import ActionButtons from '../../../Components/ActionButtons';
 import {Images} from '../../../Assets/Images';
 import TabSwitcher from '../../../Components/TabSwitcher';
-import {addUpdateCoverLetter, getSpecificProfile} from '../../../../lib/api';
 import {coverLetterExamples} from '../../../Data/coverLetterExamples';
+import {
+  findResumeIndex,
+  getResumesFromStorage,
+} from '../../../../lib/asyncStorageUtils';
 
 const CoverLetter = () => {
   const navigation = useNavigation();
@@ -32,7 +35,7 @@ const CoverLetter = () => {
 
   useEffect(() => {
     const fetchResumeId = async () => {
-      const id = await AsyncStorage.getItem('profileId');
+      const id = await AsyncStorage.getItem('resumeId');
       setResumeId(id);
       if (id) fetchProfile(id);
     };
@@ -69,8 +72,12 @@ const CoverLetter = () => {
   const fetchProfile = async id => {
     try {
       setIsLoadingProfile(true);
-      const res = await getSpecificProfile(id);
-      const content = res?.data?.profile?.coverLetter?.content;
+      const existingResumes = await getResumesFromStorage();
+      const resumeIndex = findResumeIndex(existingResumes, id);
+      const content =
+        resumeIndex !== -1
+          ? existingResumes[resumeIndex].profile?.coverLetter?.content
+          : null;
       if (content) setCoverContent(content);
     } catch (err) {
       console.log('Fetch profile error:', err);
@@ -89,32 +96,31 @@ const CoverLetter = () => {
     setErrors({});
 
     try {
-      const data = {
-        coverLetter: {
-          content: coverContent,
-        },
-      };
+      const existingResumes = await getResumesFromStorage();
+      const resumeIndex = findResumeIndex(existingResumes, resumeId);
 
-      const response = await addUpdateCoverLetter(resumeId, data);
-
-      if (response.status === 200 || response.status === 201) {
-        Toast.show({
-          type: 'success',
-          text1: response.data.message || 'Cover letter updated!',
-          position: 'bottom',
-        });
-        navigation.navigate('Profile');
-      } else {
-        Toast.show({type: 'error', text1: 'Something went wrong'});
+      if (resumeIndex === -1) {
+        Toast.show({type: 'error', text1: 'Resume not found'});
+        return;
       }
+
+      existingResumes[resumeIndex].profile.coverLetter = {
+        content: coverContent,
+      };
+      await AsyncStorage.setItem('resumes', JSON.stringify(existingResumes));
+
+      Toast.show({
+        type: 'success',
+        text1: 'Cover letter updated!',
+        position: 'bottom',
+      });
+      navigation.navigate('Profile');
     } catch (error) {
       console.log('Error:', error);
-      const message =
-        error?.response?.data?.message || error?.message || 'Try again later';
       Toast.show({
         type: 'error',
         text1: 'Error',
-        text2: message,
+        text2: error?.message || 'Try again later',
       });
     } finally {
       setIsLoading(false);

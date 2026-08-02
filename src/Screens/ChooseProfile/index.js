@@ -10,11 +10,6 @@ import {
 import styles from './style';
 import LinearGradient from 'react-native-linear-gradient';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
-import {
-  deleteResume,
-  getAllProfileInfo,
-  getSpecificProfile,
-} from '../../../lib/api';
 import Toast from 'react-native-toast-message';
 import Animated, {
   useSharedValue,
@@ -45,7 +40,6 @@ const ChooseProfile = () => {
   const [loading, setLoading] = useState(false);
   const [visibleDropdown, setVisibleDropdown] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     getProfiles();
@@ -91,52 +85,28 @@ const ChooseProfile = () => {
     }
   };
 
-  const getResumeInfo = async profileId => {
-    setIsLoading(true);
-    try {
-      const response = await getSpecificProfile(profileId);
-
-      if (response.status === 200) {
-        const profile = response.data.profile;
-        // Navigate immediately with the response data
-        navigation.navigate('Choose Resume', {resumeData: profile});
-      }
-    } catch (error) {
-      console.log('Failed to fetch resume info:', error);
-      Toast.show({
-        type: 'error',
-        text1: 'Failed to load resume',
-        text2: error.response?.message || 'Something went wrong!',
-      });
-    } finally {
-      setIsLoading(false);
-    }
+  const getResumeInfo = profile => {
+    navigation.navigate('Choose Resume', {resumeData: profile});
   };
 
   const handleDelete = async profileId => {
     try {
-      const response = await deleteResume(profileId);
-      console.log(response);
-
-      if (response.status === 200) {
-        Toast.show({
-          type: 'success',
-          text1: response.data.message || 'Profile deleted successfully!',
-          position: 'bottom',
-        });
-        getProfiles();
-      } else {
-        Toast.show({
-          type: 'error',
-          text1: 'Failed to delete profile',
-          position: 'bottom',
-        });
-      }
+      const updatedProfiles = profiles.filter(
+        item => item.profile?._id !== profileId,
+      );
+      await AsyncStorage.setItem('resumes', JSON.stringify(updatedProfiles));
+      setProfiles(updatedProfiles);
+      setVisibleDropdown(null);
+      Toast.show({
+        type: 'success',
+        text1: 'Profile deleted successfully!',
+        position: 'bottom',
+      });
     } catch (error) {
       Toast.show({
         type: 'error',
         text1: 'Failed to delete profile',
-        text2: error.response?.message || 'Something went wrong!',
+        text2: error.message || 'Something went wrong!',
         position: 'bottom',
       });
     }
@@ -191,16 +161,18 @@ const ChooseProfile = () => {
       <TouchableOpacity
         style={styles.profileMenu}
         onPress={() =>
-          setVisibleDropdown(visibleDropdown === item._id ? null : item._id)
+          setVisibleDropdown(
+            visibleDropdown === item.profile?._id ? null : item.profile?._id,
+          )
         }>
         <Image source={Images.dots} style={styles.dotsIconImg} />
       </TouchableOpacity>
 
-      {visibleDropdown === item._id && (
+      {visibleDropdown === item.profile?._id && (
         <View style={styles.dropdownMenu}>
           <TouchableOpacity
             style={styles.dropdownItem}
-            onPress={() => handleDelete(item._id)}>
+            onPress={() => handleDelete(item.profile?._id)}>
             <Text style={styles.dropdownText}>Delete</Text>
           </TouchableOpacity>
         </View>
@@ -238,7 +210,7 @@ const ChooseProfile = () => {
         <TouchableOpacity
           style={styles.profileBtn}
           onPress={() => {
-            getResumeInfo(item._id);
+            getResumeInfo(item.profile);
           }}>
           <Image source={Images.view} style={styles.ProfileIconImg} />
           <Text style={styles.profileBtnText}>View CV</Text>
@@ -256,7 +228,7 @@ const ChooseProfile = () => {
           <FlatList
             data={profiles}
             renderItem={renderItem}
-            keyExtractor={item => item._id}
+            keyExtractor={item => item.profile?._id}
             showsVerticalScrollIndicator={false}
             refreshing={refreshing}
             onRefresh={getProfiles}
