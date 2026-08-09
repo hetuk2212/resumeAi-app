@@ -23,8 +23,8 @@ import { useTheme } from '../../Theme/ ThemeContext';
 const PACKAGE_NAME = 'com.resumeai';
 const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${PACKAGE_NAME}`;
 // TODO: replace with the real hosted URLs once the Lovable pages are published
-const PRIVACY_POLICY_URL = 'https://easyresume-cv.lovable.app/privacy-policy';
-const TERMS_URL = 'https://easyresume-cv.lovable.app/terms-of-service';
+const PRIVACY_POLICY_URL = 'https://resume-legal-docs.lovable.app/privacy-policy';
+const TERMS_URL = 'https://resume-legal-docs.lovable.app/terms-of-service';
 
 const CustomDrawer = ({isOpen, onClose, navigation}) => {
 
